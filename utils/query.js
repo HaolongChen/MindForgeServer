@@ -771,10 +771,83 @@ function processStructuredResponse(agentResponse, agentName = 'unknown') {
     }
 }
 
+// Strip markdown formatting from content within system tags
+function stripMarkdownFromSystemTags(response) {
+    if (!response || typeof response !== 'string') {
+        return response;
+    }
+    
+    // Define system tags that should have pure text content
+    const systemTags = ['thinking', 'start', 'end', 'complete', 'error', 'e', 'analysis', 
+                       'process', 'result', 'summary', 'action', 'response'];
+    
+    let cleanedResponse = response;
+    
+    // Process each system tag
+    for (const tag of systemTags) {
+        // Find all occurrences of the tag and clean its content
+        const tagPattern = new RegExp(`(<${tag}>)([\s\S]*?)(<\/${tag}>)`, 'gi');
+        
+        cleanedResponse = cleanedResponse.replace(tagPattern, (match, openTag, content, closeTag) => {
+            // Strip markdown formatting from the content
+            let cleanContent = content;
+            
+            // Remove markdown headers (# ## ###)
+            cleanContent = cleanContent.replace(/^#{1,6}\s+/gm, '');
+            
+            // Remove bold formatting (**text** or __text__)
+            cleanContent = cleanContent.replace(/\*\*(.*?)\*\*/g, '$1');
+            cleanContent = cleanContent.replace(/__(.*?)__/g, '$1');
+            
+            // Remove italic formatting (*text* or _text_)
+            cleanContent = cleanContent.replace(/\*(.*?)\*/g, '$1');
+            cleanContent = cleanContent.replace(/_(.*?)_/g, '$1');
+            
+            // Remove strikethrough (~~text~~)
+            cleanContent = cleanContent.replace(/~~(.*?)~~/g, '$1');
+            
+            // Remove inline code (`text`) but preserve hashtags
+            cleanContent = cleanContent.replace(/`([^`]+)`/g, (match, code) => {
+                // Keep hashtags but remove backticks from other content
+                if (code.match(/^#[\w-]+$/)) {
+                    return code; // Keep hashtag without backticks
+                }
+                return code; // Remove backticks but keep content
+            });
+            
+            // Remove markdown links [text](url) -> text
+            cleanContent = cleanContent.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+            
+            // Remove markdown lists (- or * or + at start of line)
+            cleanContent = cleanContent.replace(/^[\s]*[-*+]\s+/gm, '');
+            
+            // Remove numbered lists (1. 2. etc)
+            cleanContent = cleanContent.replace(/^[\s]*\d+\.\s+/gm, '');
+            
+            // Remove blockquotes (> text)
+            cleanContent = cleanContent.replace(/^[\s]*>\s+/gm, '');
+            
+            // Remove horizontal rules (--- or ***)
+            cleanContent = cleanContent.replace(/^[\s]*(-{3,}|\*{3,})[\s]*$/gm, '');
+            
+            // Clean up extra whitespace but preserve structure
+            cleanContent = cleanContent.replace(/\n\s*\n\s*\n/g, '\n\n'); // Max 2 newlines
+            cleanContent = cleanContent.trim();
+            
+            return openTag + cleanContent + closeTag;
+        });
+    }
+    
+    return cleanedResponse;
+}
+
 // Clean response for backend consumption (remove JSON and code blocks)
 function cleanResponseForBackend(agentResponse, agentName = 'unknown') {
     // First validate and standardize structure
     let cleanedResponse = validateAndCleanResponse(agentResponse, agentName);
+    
+    // Strip markdown formatting from system tags content
+    cleanedResponse = stripMarkdownFromSystemTags(cleanedResponse);
     
     // Remove JSON code blocks
     cleanedResponse = cleanedResponse.replace(/```json[\s\S]*?```/g, '');
