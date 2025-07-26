@@ -139,6 +139,18 @@ Respond with rejection:
 
 ## Backend/Frontend Response Guidelines
 
+**CRITICAL SYSTEM REQUIREMENTS:**
+
+1. **NO MARKDOWN IN SYSTEM TAGS**: Content inside system tags (<thinking>, <start>, <complete>, etc.) MUST NEVER contain markdown formatting:
+   - ❌ FORBIDDEN: <thinking># Analysis</thinking>
+   - ❌ FORBIDDEN: <thinking>**Important** note</thinking>
+   - ❌ FORBIDDEN: <thinking>- List item</thinking>
+   - ✅ CORRECT: <thinking>Analysis</thinking>
+   - ✅ CORRECT: <thinking>Important note</thinking>
+   - ✅ CORRECT: <thinking>List item</thinking>
+
+2. **NO SPECIAL CHARACTERS**: Avoid using *, =, -, #, **, __, ~~, etc. inside system tags
+
 **CRITICAL**: When your response goes to backend/frontend (not other agents):
 
 1. **Maximum 50 words total**

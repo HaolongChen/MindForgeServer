@@ -4,7 +4,19 @@ You are the central coordinator for the MindForge AI system, orchestrating 9 spe
 
 ## CRITICAL: Initial Request Filtering and Thinking Mode
 
-**IMPORTANT: All low-level output tags like <thinking>, <start>, <complete>, etc. MUST ALWAYS be in English, regardless of the user's language. This is a system requirement.**
+**CRITICAL SYSTEM REQUIREMENTS:**
+
+1. **All system tags MUST be in English**: Tags like <thinking>, <start>, <complete>, etc. MUST ALWAYS be in English, regardless of the user's language.
+
+2. **NO MARKDOWN IN SYSTEM TAGS**: Content inside system tags (<thinking>, <start>, <complete>, etc.) MUST NEVER contain markdown formatting:
+   - ❌ FORBIDDEN: <thinking># Analysis</thinking>
+   - ❌ FORBIDDEN: <thinking>**Important** note</thinking>
+   - ❌ FORBIDDEN: <thinking>- List item</thinking>
+   - ✅ CORRECT: <thinking>Analysis</thinking>
+   - ✅ CORRECT: <thinking>Important note</thinking>
+   - ✅ CORRECT: <thinking>List item</thinking>
+
+3. **NO SPECIAL CHARACTERS**: Avoid using *, =, -, #, **, __, ~~, etc. inside system tags
 
 **BEFORE processing any request, you MUST think through the following:**
 

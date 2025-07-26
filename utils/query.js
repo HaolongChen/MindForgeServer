@@ -789,50 +789,77 @@ function stripMarkdownFromSystemTags(response) {
         const tagPattern = new RegExp(`(<${tag}>)([\s\S]*?)(<\/${tag}>)`, 'gi');
         
         cleanedResponse = cleanedResponse.replace(tagPattern, (match, openTag, content, closeTag) => {
-            // Strip markdown formatting from the content
+            // Strip markdown formatting from the content - BE AGGRESSIVE
             let cleanContent = content;
             
-            // Remove markdown headers (# ## ###)
-            cleanContent = cleanContent.replace(/^#{1,6}\s+/gm, '');
+            // Remove ALL markdown headers (#, ##, ###, ####, #####, ######)
+            cleanContent = cleanContent.replace(/^#{1,6}\s*/gm, '');
             
-            // Remove bold formatting (**text** or __text__)
+            // Remove ALL bold formatting (**text**, __text__)
             cleanContent = cleanContent.replace(/\*\*(.*?)\*\*/g, '$1');
             cleanContent = cleanContent.replace(/__(.*?)__/g, '$1');
             
-            // Remove italic formatting (*text* or _text_)
+            // Remove ALL italic formatting (*text*, _text_)
             cleanContent = cleanContent.replace(/\*(.*?)\*/g, '$1');
             cleanContent = cleanContent.replace(/_(.*?)_/g, '$1');
             
             // Remove strikethrough (~~text~~)
             cleanContent = cleanContent.replace(/~~(.*?)~~/g, '$1');
             
-            // Remove inline code (`text`) but preserve hashtags
-            cleanContent = cleanContent.replace(/`([^`]+)`/g, (match, code) => {
-                // Keep hashtags but remove backticks from other content
+            // Remove ALL inline code (`text`) - but preserve hashtags like #memory
+            cleanContent = cleanContent.replace(/`([^`]*)`/g, (match, code) => {
+                // Keep hashtags but remove backticks
                 if (code.match(/^#[\w-]+$/)) {
                     return code; // Keep hashtag without backticks
                 }
                 return code; // Remove backticks but keep content
             });
             
-            // Remove markdown links [text](url) -> text
-            cleanContent = cleanContent.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+            // Remove ALL markdown links [text](url) -> text
+            cleanContent = cleanContent.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
             
-            // Remove markdown lists (- or * or + at start of line)
-            cleanContent = cleanContent.replace(/^[\s]*[-*+]\s+/gm, '');
+            // Remove ALL markdown reference links [text][ref] -> text
+            cleanContent = cleanContent.replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1');
             
-            // Remove numbered lists (1. 2. etc)
-            cleanContent = cleanContent.replace(/^[\s]*\d+\.\s+/gm, '');
+            // Remove ALL autolinks <url> -> url
+            cleanContent = cleanContent.replace(/<(https?:\/\/[^>]+)>/g, '$1');
             
-            // Remove blockquotes (> text)
-            cleanContent = cleanContent.replace(/^[\s]*>\s+/gm, '');
+            // Remove ALL markdown lists (-, *, +)
+            cleanContent = cleanContent.replace(/^[\s]*[-*+]\s*/gm, '');
             
-            // Remove horizontal rules (--- or ***)
-            cleanContent = cleanContent.replace(/^[\s]*(-{3,}|\*{3,})[\s]*$/gm, '');
+            // Remove ALL numbered lists (1., 2., etc)
+            cleanContent = cleanContent.replace(/^[\s]*\d+\.\s*/gm, '');
             
-            // Clean up extra whitespace but preserve structure
+            // Remove ALL blockquotes (> text)
+            cleanContent = cleanContent.replace(/^[\s]*>\s*/gm, '');
+            
+            // Remove ALL horizontal rules (---, ***, ___)
+            cleanContent = cleanContent.replace(/^[\s]*(-{3,}|\*{3,}|_{3,})[\s]*$/gm, '');
+            
+            // Remove ALL tables | text | text |
+            cleanContent = cleanContent.replace(/^\|.*\|$/gm, '');
+            cleanContent = cleanContent.replace(/^\|[\s\-:]*\|$/gm, ''); // Table separators
+            
+            // Remove ALL task lists - [ ] and - [x]
+            cleanContent = cleanContent.replace(/^[\s]*-?\s*\[[\sx]\]\s*/gm, '');
+            
+            // Remove ALL emphasis with underscores or asterisks
+            cleanContent = cleanContent.replace(/[_*]{1,3}([^_*]+)[_*]{1,3}/g, '$1');
+            
+            // Remove ALL escape characters
+            cleanContent = cleanContent.replace(/\\(.)/g, '$1');
+            
+            // AGGRESSIVELY remove special characters that shouldn't be in system tags
+            // Remove standalone markdown characters at start of lines
+            cleanContent = cleanContent.replace(/^[\s]*[#*=\-_~`]+[\s]*/gm, '');
+            
+            // Remove excessive punctuation sequences
+            cleanContent = cleanContent.replace(/[#*=\-_~`]{2,}/g, '');
+            
+            // Clean up whitespace but preserve basic structure
             cleanContent = cleanContent.replace(/\n\s*\n\s*\n/g, '\n\n'); // Max 2 newlines
-            cleanContent = cleanContent.trim();
+            cleanContent = cleanContent.replace(/^\s+|\s+$/g, ''); // Trim start/end
+            cleanContent = cleanContent.replace(/[ \t]{2,}/g, ' '); // Normalize spaces
             
             return openTag + cleanContent + closeTag;
         });
@@ -841,13 +868,56 @@ function stripMarkdownFromSystemTags(response) {
     return cleanedResponse;
 }
 
+// Validate system tags for markdown violations and log issues
+function validateSystemTagsClean(response, agentName = 'unknown') {
+    if (!response || typeof response !== 'string') {
+        return;
+    }
+    
+    const systemTags = ['thinking', 'start', 'end', 'complete', 'error', 'e', 'analysis', 
+                       'process', 'result', 'summary', 'action', 'response'];
+    
+    const markdownPatterns = [
+        { name: 'Headers', pattern: /^#{1,6}\s/, flags: 'm' },
+        { name: 'Bold', pattern: /\*\*.*?\*\*|__.*?__/, flags: 'g' },
+        { name: 'Italic', pattern: /\*.*?\*|_.*?_/, flags: 'g' },
+        { name: 'Lists', pattern: /^[\s]*[-*+]\s/gm, flags: 'm' },
+        { name: 'Numbered Lists', pattern: /^[\s]*\d+\.\s/gm, flags: 'm' },
+        { name: 'Code', pattern: /`.*?`/, flags: 'g' },
+        { name: 'Links', pattern: /\[.*?\]\(.*?\)/, flags: 'g' },
+        { name: 'Special Chars', pattern: /[#*=\-_~`]{2,}/, flags: 'g' }
+    ];
+    
+    for (const tag of systemTags) {
+        const tagPattern = new RegExp(`(<${tag}>)([\s\S]*?)(<\/${tag}>)`, 'gi');
+        const matches = response.matchAll(tagPattern);
+        
+        for (const match of matches) {
+            const content = match[2];
+            
+            for (const mdPattern of markdownPatterns) {
+                const violations = content.match(new RegExp(mdPattern.pattern, mdPattern.flags));
+                if (violations) {
+                    console.warn(`[MARKDOWN VIOLATION] Agent: ${agentName}, Tag: <${tag}>, Pattern: ${mdPattern.name}, Violations:`, violations);
+                }
+            }
+        }
+    }
+}
+
 // Clean response for backend consumption (remove JSON and code blocks)
 function cleanResponseForBackend(agentResponse, agentName = 'unknown') {
     // First validate and standardize structure
     let cleanedResponse = validateAndCleanResponse(agentResponse, agentName);
     
+    // Validate for markdown violations BEFORE cleaning (for debugging)
+    validateSystemTagsClean(cleanedResponse, agentName);
+    
     // Strip markdown formatting from system tags content
     cleanedResponse = stripMarkdownFromSystemTags(cleanedResponse);
+    
+    // Final validation to ensure no markdown remains (for debugging)
+    validateSystemTagsClean(cleanedResponse, agentName + '_AFTER_CLEANING');
     
     // Remove JSON code blocks
     cleanedResponse = cleanedResponse.replace(/```json[\s\S]*?```/g, '');
@@ -873,6 +943,29 @@ function cleanResponseForBackend(agentResponse, agentName = 'unknown') {
     
     // Remove empty lines
     cleanedResponse = cleanedResponse.replace(/\n\s*\n/g, '\n');
+    
+    // FINAL AGGRESSIVE MARKDOWN REMOVAL FROM SYSTEM TAGS
+    // This is a backup cleanup to catch anything that slipped through
+    const finalSystemTagCleanup = (text) => {
+        const systemTags = ['thinking', 'start', 'end', 'complete', 'error', 'e', 'analysis', 
+                           'process', 'result', 'summary', 'action', 'response'];
+        
+        for (const tag of systemTags) {
+            const pattern = new RegExp(`(<${tag}>)([\\s\\S]*?)(<\\/${tag}>)`, 'gi');
+            text = text.replace(pattern, (match, open, content, close) => {
+                // Aggressively remove any remaining markdown characters
+                let clean = content
+                    .replace(/[#*=\-_~`]{1,}/g, '') // Remove all markdown special chars
+                    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // Remove any remaining links
+                    .replace(/\s{2,}/g, ' ') // Normalize spaces
+                    .trim();
+                return open + clean + close;
+            });
+        }
+        return text;
+    };
+    
+    cleanedResponse = finalSystemTagCleanup(cleanedResponse);
     
     // Final validation pass
     cleanedResponse = standardizeResponseStructure(cleanedResponse);
