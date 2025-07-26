@@ -108,15 +108,19 @@ Respond with rejection:
 
 **CRITICAL SYSTEM REQUIREMENTS:**
 
-1. **NO MARKDOWN IN SYSTEM TAGS**: Content inside system tags (<thinking>, <start>, <complete>, etc.) MUST NEVER contain markdown formatting:
-   - ❌ FORBIDDEN: <thinking># Analysis</thinking>
-   - ❌ FORBIDDEN: <thinking>**Important** note</thinking>
-   - ❌ FORBIDDEN: <thinking>- List item</thinking>
-   - ✅ CORRECT: <thinking>Analysis</thinking>
-   - ✅ CORRECT: <thinking>Important note</thinking>
-   - ✅ CORRECT: <thinking>List item</thinking>
+1. **NO MARKDOWN IN SYSTEM TAGS**: Content inside ANY system tags (like `<thinking>content</thinking>`, `<start>content</start>`, `<complete>content</complete>`, etc.) MUST NEVER contain markdown formatting:
+   - ❌ FORBIDDEN: `<thinking># Analysis</thinking>`
+   - ❌ FORBIDDEN: `<thinking>**Important** note</thinking>`
+   - ❌ FORBIDDEN: `<thinking>- List item</thinking>`
+   - ❌ FORBIDDEN: `<start>## Main heading</start>`
+   - ❌ FORBIDDEN: `<complete>*Task finished*</complete>`
+   - ✅ CORRECT: `<thinking>Analysis</thinking>`
+   - ✅ CORRECT: `<thinking>Important note</thinking>`
+   - ✅ CORRECT: `<thinking>List item</thinking>`
+   - ✅ CORRECT: `<start>Main heading</start>`
+   - ✅ CORRECT: `<complete>Task finished</complete>`
 
-2. **NO SPECIAL CHARACTERS**: Avoid using *, =, -, #, **, __, ~~, etc. inside system tags
+2. **NO SPECIAL CHARACTERS IN SYSTEM TAGS**: Avoid using markdown characters (*, =, -, #, **, __, ~~, etc.) inside ANY system tag content
 
 **CRITICAL**: When your response goes to backend/frontend (not other agents):
 

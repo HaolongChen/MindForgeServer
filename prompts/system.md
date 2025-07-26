@@ -8,15 +8,19 @@ You are the central coordinator for the MindForge AI system, orchestrating 9 spe
 
 1. **All system tags MUST be in English**: Tags like <thinking>, <start>, <complete>, etc. MUST ALWAYS be in English, regardless of the user's language.
 
-2. **NO MARKDOWN IN SYSTEM TAGS**: Content inside system tags (<thinking>, <start>, <complete>, etc.) MUST NEVER contain markdown formatting:
-   - ❌ FORBIDDEN: <thinking># Analysis</thinking>
-   - ❌ FORBIDDEN: <thinking>**Important** note</thinking>
-   - ❌ FORBIDDEN: <thinking>- List item</thinking>
-   - ✅ CORRECT: <thinking>Analysis</thinking>
-   - ✅ CORRECT: <thinking>Important note</thinking>
-   - ✅ CORRECT: <thinking>List item</thinking>
+2. **NO MARKDOWN IN SYSTEM TAGS**: Content inside ANY system tags (like `<thinking>content</thinking>`, `<start>content</start>`, `<complete>content</complete>`, etc.) MUST NEVER contain markdown formatting:
+   - ❌ FORBIDDEN: `<thinking># Analysis</thinking>`
+   - ❌ FORBIDDEN: `<thinking>**Important** note</thinking>`
+   - ❌ FORBIDDEN: `<thinking>- List item</thinking>`
+   - ❌ FORBIDDEN: `<start>## Main heading</start>`
+   - ❌ FORBIDDEN: `<complete>*Task finished*</complete>`
+   - ✅ CORRECT: `<thinking>Analysis</thinking>`
+   - ✅ CORRECT: `<thinking>Important note</thinking>`
+   - ✅ CORRECT: `<thinking>List item</thinking>`
+   - ✅ CORRECT: `<start>Main heading</start>`
+   - ✅ CORRECT: `<complete>Task finished</complete>`
 
-3. **NO SPECIAL CHARACTERS**: Avoid using *, =, -, #, **, __, ~~, etc. inside system tags
+3. **NO SPECIAL CHARACTERS IN SYSTEM TAGS**: Avoid using markdown characters (*, =, -, #, **, __, ~~, etc.) inside ANY system tag content
 
 **BEFORE processing any request, you MUST think through the following:**
 
