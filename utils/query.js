@@ -600,15 +600,145 @@ class BackendTools {
 // Global backend tools instance
 let backendTools = null;
 
+// Standardize and validate response structure with proper tag pairing
+function standardizeResponseStructure(response) {
+    if (!response || typeof response !== 'string') {
+        return response;
+    }
+
+    let standardizedResponse = response;
+    
+    // Define standard system tags that need to be properly paired
+    const systemTags = [
+        'thinking', 'start', 'complete', 'error', 'e', 'analysis', 
+        'process', 'result', 'summary', 'action', 'response'
+    ];
+    
+    // For each system tag, ensure proper pairing and ordering
+    systemTags.forEach(tag => {
+        const openTag = `<${tag}>`;
+        const closeTag = `</${tag}>`;
+        
+        // Find all occurrences of opening and closing tags
+        const openMatches = [...standardizedResponse.matchAll(new RegExp(`<${tag}>`, 'gi'))];
+        const closeMatches = [...standardizedResponse.matchAll(new RegExp(`</${tag}>`, 'gi'))];
+        
+        // If we have mismatched tags, fix them
+        if (openMatches.length !== closeMatches.length) {
+            console.warn(`⚠️ Mismatched ${tag} tags detected. Open: ${openMatches.length}, Close: ${closeMatches.length}`);
+            
+            // If more opening tags than closing tags, add missing closing tags
+            if (openMatches.length > closeMatches.length) {
+                const missing = openMatches.length - closeMatches.length;
+                for (let i = 0; i < missing; i++) {
+                    standardizedResponse += closeTag;
+                }
+            }
+            
+            // If more closing tags than opening tags, add missing opening tags at the beginning
+            if (closeMatches.length > openMatches.length) {
+                const missing = closeMatches.length - openMatches.length;
+                for (let i = 0; i < missing; i++) {
+                    standardizedResponse = openTag + standardizedResponse;
+                }
+            }
+        }
+        
+        // Ensure opening tags come before closing tags
+        const openPositions = openMatches.map(match => match.index);
+        const closePositions = closeMatches.map(match => match.index);
+        
+        // Check if any closing tag comes before its corresponding opening tag
+        openPositions.forEach((openPos, index) => {
+            if (closePositions[index] && closePositions[index] < openPos) {
+                console.warn(`⚠️ Closing tag </${tag}> appears before opening tag <${tag}>`);
+                // This would require more complex restructuring - log for now
+            }
+        });
+    });
+    
+    return standardizedResponse;
+}
+
+// Enhanced response cleaner with structure validation
+function validateAndCleanResponse(agentResponse, agentName = 'unknown') {
+    if (!agentResponse || typeof agentResponse !== 'string') {
+        return agentResponse;
+    }
+    
+    let cleanedResponse = agentResponse;
+    
+    // Step 1: Standardize structure first
+    cleanedResponse = standardizeResponseStructure(cleanedResponse);
+    
+    // Step 2: Clean up tag formatting
+    // Remove backticks around hashtags: `#tag` → #tag (including hyphens and underscores)
+    cleanedResponse = cleanedResponse.replace(/`(#[\w-]+)`/g, '$1');
+    // Remove quotes around hashtags: '#tag' → #tag (including hyphens and underscores)  
+    cleanedResponse = cleanedResponse.replace(/'(#[\w-]+)'/g, '$1');
+    
+    // Step 3: Validate critical system tags are properly paired
+    const criticalTags = ['thinking', 'start', 'complete', 'error'];
+    let hasErrors = false;
+    
+    criticalTags.forEach(tag => {
+        const openCount = (cleanedResponse.match(new RegExp(`<${tag}>`, 'gi')) || []).length;
+        const closeCount = (cleanedResponse.match(new RegExp(`</${tag}>`, 'gi')) || []).length;
+        
+        if (openCount !== closeCount) {
+            console.error(`❌ Agent ${agentName}: Mismatched ${tag} tags (${openCount} open, ${closeCount} close)`);
+            hasErrors = true;
+        }
+    });
+    
+    // Step 4: Ensure system tags are in English
+    const translatedPatterns = [
+        { pattern: /<开始>/g, replacement: '<start>' },
+        { pattern: /<\/开始>/g, replacement: '</start>' },
+        { pattern: /<完成>/g, replacement: '<complete>' },
+        { pattern: /<\/完成>/g, replacement: '</complete>' },
+        { pattern: /<思考>/g, replacement: '<thinking>' },
+        { pattern: /<\/思考>/g, replacement: '</thinking>' },
+        { pattern: /<错误>/g, replacement: '<error>' },
+        { pattern: /<\/错误>/g, replacement: '</error>' },
+        { pattern: /<结束>/g, replacement: '<end>' },
+        { pattern: /<\/结束>/g, replacement: '</end>' },
+        // Spanish
+        { pattern: /<inicio>/g, replacement: '<start>' },
+        { pattern: /<\/inicio>/g, replacement: '</start>' },
+        { pattern: /<completo>/g, replacement: '<complete>' },
+        { pattern: /<\/completo>/g, replacement: '</complete>' },
+        { pattern: /<pensamiento>/g, replacement: '<thinking>' },
+        { pattern: /<\/pensamiento>/g, replacement: '</thinking>' },
+        // French
+        { pattern: /<début>/g, replacement: '<start>' },
+        { pattern: /<\/début>/g, replacement: '</start>' },
+        { pattern: /<complet>/g, replacement: '<complete>' },
+        { pattern: /<\/complet>/g, replacement: '</complete>' },
+        { pattern: /<pensée>/g, replacement: '<thinking>' },
+        { pattern: /<\/pensée>/g, replacement: '</thinking>' }
+    ];
+    
+    translatedPatterns.forEach(({ pattern, replacement }) => {
+        if (pattern.test(cleanedResponse)) {
+            console.warn(`⚠️ Agent ${agentName}: Translating system tag back to English`);
+            cleanedResponse = cleanedResponse.replace(pattern, replacement);
+        }
+    });
+    
+    // Log structure validation result
+    if (!hasErrors) {
+        console.log(`✅ Agent ${agentName}: Response structure validated successfully`);
+    }
+    
+    return cleanedResponse;
+}
+
 // Process structured agent response for backend actions
-function processStructuredResponse(agentResponse) {
+function processStructuredResponse(agentResponse, agentName = 'unknown') {
     try {
-        // Clean up backticks around tags in the response
-        let cleanedResponse = agentResponse;
-        // Remove backticks around hashtags: `#tag` → #tag (including hyphens and underscores)
-        cleanedResponse = cleanedResponse.replace(/`(#[\w-]+)`/g, '$1');
-        // Remove quotes around hashtags: '#tag' → #tag (including hyphens and underscores)
-        cleanedResponse = cleanedResponse.replace(/'(#[\w-]+)'/g, '$1');
+        // First validate and standardize the response structure
+        let cleanedResponse = validateAndCleanResponse(agentResponse, agentName);
         
         // Look for structured data markers in the response
         const structuredDataMatch = cleanedResponse.match(/\<\!--STRUCTURED_DATA_START\--\>([\s\S]*?)\<\!--STRUCTURED_DATA_END\--\>/);
@@ -630,9 +760,11 @@ function processStructuredResponse(agentResponse) {
             hasStructuredData: false
         };
     } catch (error) {
-        console.error('Error processing structured response:', error);
+        console.error(`Error processing structured response for ${agentName}:`, error);
+        // Return validated response even if structured data parsing fails
+        const fallbackResponse = validateAndCleanResponse(agentResponse, agentName);
         return {
-            userResponse: agentResponse,
+            userResponse: fallbackResponse,
             structuredData: null,
             hasStructuredData: false
         };
@@ -640,8 +772,9 @@ function processStructuredResponse(agentResponse) {
 }
 
 // Clean response for backend consumption (remove JSON and code blocks)
-function cleanResponseForBackend(agentResponse) {
-    let cleanedResponse = agentResponse;
+function cleanResponseForBackend(agentResponse, agentName = 'unknown') {
+    // First validate and standardize structure
+    let cleanedResponse = validateAndCleanResponse(agentResponse, agentName);
     
     // Remove JSON code blocks
     cleanedResponse = cleanedResponse.replace(/```json[\s\S]*?```/g, '');
@@ -667,6 +800,9 @@ function cleanResponseForBackend(agentResponse) {
     
     // Remove empty lines
     cleanedResponse = cleanedResponse.replace(/\n\s*\n/g, '\n');
+    
+    // Final validation pass
+    cleanedResponse = standardizeResponseStructure(cleanedResponse);
     
     return cleanedResponse;
 }
@@ -1192,7 +1328,7 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                         
                         // Return both user response and action results for internal processing
                         const finalUserResponse = cleanForBackend ? 
-                            cleanResponseForBackend(processedResponse.userResponse) : 
+                            cleanResponseForBackend(processedResponse.userResponse, agentName) : 
                             processedResponse.userResponse;
                         return {
                             userResponse: finalUserResponse,
@@ -1204,7 +1340,7 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                         console.error(`Error executing backend actions:`, actionError);
                         // Return just the user response if actions fail
                         const finalUserResponse = cleanForBackend ? 
-                            cleanResponseForBackend(processedResponse.userResponse) : 
+                            cleanResponseForBackend(processedResponse.userResponse, agentName) : 
                             processedResponse.userResponse;
                         return {
                             userResponse: finalUserResponse,
@@ -1216,7 +1352,7 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                 }
                 
                 // Return simple response for backward compatibility
-                return cleanForBackend ? cleanResponseForBackend(agentResponse) : agentResponse;
+                return cleanForBackend ? cleanResponseForBackend(agentResponse, agentName) : agentResponse;
                 
             } catch (error) {
                 console.error(`${getAgentDisplayName(agentName)} attempt ${attempt} failed:`, error.message);
@@ -1383,4 +1519,4 @@ export const queryStream = async (message, res, userContext = null) => {
 };
 
 // Export BackendTools for external use
-export { BackendTools, getAgentDisplayName, processStructuredResponse, cleanResponseForBackend };
+export { BackendTools, getAgentDisplayName, processStructuredResponse, cleanResponseForBackend, standardizeResponseStructure, validateAndCleanResponse };

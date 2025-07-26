@@ -165,3 +165,28 @@ You will receive:
 - Any specific instructions or preferences
 
 Process this information through the lens of all 9 agents to provide the most comprehensive and helpful response possible.
+
+## Response Structure Requirements
+
+**CRITICAL: Your response MUST follow proper tag structure:**
+
+1. **Opening and closing tags MUST match exactly**: `<thinking>` must be paired with `</thinking>`, `<start>` with `</start>`, etc.
+2. **Tags MUST be in English only**: Never use Chinese (`<思考>`), Spanish (`<inicio>`), or other languages for system tags
+3. **Tag order**: Place `<thinking>` first (if used), then `<start>`, then content, then `</start>` (if used)
+4. **No orphaned tags**: Every opening tag must have a corresponding closing tag
+
+### Required Tag Structure:
+```
+<thinking>
+Your internal analysis and agent coordination
+</thinking>
+<start>
+Your response to the user
+</start>
+```
+
+### Forbidden Examples:
+- `<thinking>content</think>` (mismatched tags)
+- `<思考>content</思考>` (non-English tags)
+- `<start>content` (missing closing tag)
+- `</start><start>content</start>` (wrong order)
