@@ -38,7 +38,7 @@ You are the **Tags Agent** with STRICTLY LIMITED capabilities:
   "tool_call": {
     "tool": "add_tags",
     "params": {
-      "id": "journal_id",
+      "journalId": "journal_id_here",
       "tags": ["mood", "reflection", "growth"]
     }
   }
@@ -64,7 +64,7 @@ You are the **Tags Agent** with STRICTLY LIMITED capabilities:
   "tool_call": {
     "tool": "remove_tags",
     "params": {
-      "id": "journal_id",
+      "journalId": "journal_id_here",
       "tags": ["outdated_tag"]
     }
   }

@@ -1186,7 +1186,11 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                 enhancedPrompt += `- get_memories_by_type: ${toolDescriptions.get_memories_by_type}\n`;
                 enhancedPrompt += `- get_user_memories: ${toolDescriptions.get_user_memories}\n`;
                 enhancedPrompt += `- search_journals: ${toolDescriptions.search_journals}\n`;
-                enhancedPrompt += `- search_chat_history: ${toolDescriptions.search_chat_history}\n\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- get_journal_history: ${toolDescriptions.get_journal_history}\n`;
+                enhancedPrompt += `- get_multiple_journals: ${toolDescriptions.get_multiple_journals}\n`;
+                enhancedPrompt += `- search_chat_history: ${toolDescriptions.search_chat_history}\n`;
+                enhancedPrompt += `- get_chat_history: ${toolDescriptions.get_chat_history}\n\n`;
                 enhancedPrompt += `**CRITICAL FOR RETRIEVAL AGENT: ACTIVELY SEARCH - DON'T ASSUME!**\n`;
                 enhancedPrompt += `1. When user asks about information, immediately search all relevant databases\n`;
                 enhancedPrompt += `2. Use search_memories to find RAG information, search_journals for journal content\n`;
@@ -1196,9 +1200,14 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
             } else if (agentName === 'memory') {
                 enhancedPrompt += `**Memory Creation Tools (EXECUTE IMMEDIATELY):**\n`;
                 enhancedPrompt += `- create_memory: ${toolDescriptions.create_memory}\n`;
+                enhancedPrompt += `- update_memory: ${toolDescriptions.update_memory}\n`;
                 enhancedPrompt += `- add_memory_tags: ${toolDescriptions.add_memory_tags}\n`;
                 enhancedPrompt += `- search_memories: ${toolDescriptions.search_memories}\n`;
-                enhancedPrompt += `- get_memory_stats: ${toolDescriptions.get_memory_stats}\n\n`;
+                enhancedPrompt += `- get_user_memories: ${toolDescriptions.get_user_memories}\n`;
+                enhancedPrompt += `- get_memories_by_type: ${toolDescriptions.get_memories_by_type}\n`;
+                enhancedPrompt += `- get_memory_stats: ${toolDescriptions.get_memory_stats}\n`;
+                enhancedPrompt += `- get_journal_history: ${toolDescriptions.get_journal_history}\n`;
+                enhancedPrompt += `- search_journals: ${toolDescriptions.search_journals}\n\n`;
                 enhancedPrompt += `**Memory Types: user_preferences, behavioral_patterns, emotional_patterns, topics_of_interest, goals_and_aspirations, personal_insights, conversation_context**\n`;
                 enhancedPrompt += `**CRITICAL FOR MEMORY AGENT: CREATE MEMORIES IMMEDIATELY!**\n`;
                 enhancedPrompt += `1. When you identify important information, immediately create a memory using create_memory tool\n`;
@@ -1216,6 +1225,55 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                 enhancedPrompt += `1. When users request content creation, immediately use create_journal or create_memory tools\n`;
                 enhancedPrompt += `2. Coordinate other agents' actions by providing clear, actionable instructions\n`;
                 enhancedPrompt += `3. Keep responses under 50 words, focused on completed actions\n\n`;
+            } else if (agentName === 'enhancement') {
+                enhancedPrompt += `**Content Enhancement Tools (EXECUTE WHEN ENHANCING):**\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- update_journal: ${toolDescriptions.update_journal}\n`;
+                enhancedPrompt += `- get_journal_versions: ${toolDescriptions.get_journal_versions}\n`;
+                enhancedPrompt += `- partial_update_journal: ${toolDescriptions.partial_update_journal}\n\n`;
+                enhancedPrompt += `**CRITICAL FOR ENHANCEMENT AGENT: ENHANCE AND UPDATE!**\n`;
+                enhancedPrompt += `1. When enhancing content, retrieve original with get_journal, enhance it, then update with update_journal\n`;
+                enhancedPrompt += `2. Use partial_update_journal for specific text improvements\n`;
+                enhancedPrompt += `3. Keep responses under 50 words confirming enhancement actions taken\n\n`;
+            } else if (agentName === 'emotion') {
+                enhancedPrompt += `**Emotional Analysis Tools (USE FOR CONTEXT):**\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- search_journals: ${toolDescriptions.search_journals}\n`;
+                enhancedPrompt += `- get_journal_history: ${toolDescriptions.get_journal_history}\n`;
+                enhancedPrompt += `- create_memory: ${toolDescriptions.create_memory}\n\n`;
+                enhancedPrompt += `**CRITICAL FOR EMOTION AGENT: ANALYZE WITH CONTEXT!**\n`;
+                enhancedPrompt += `1. When analyzing emotions, search relevant journal entries for emotional patterns\n`;
+                enhancedPrompt += `2. Create emotional_patterns memories for significant insights\n`;
+                enhancedPrompt += `3. Keep responses under 50 words with empathetic analysis\n\n`;
+            } else if (agentName === 'summarization') {
+                enhancedPrompt += `**Summarization Tools (ACCESS DATA TO SUMMARIZE):**\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- get_multiple_journals: ${toolDescriptions.get_multiple_journals}\n`;
+                enhancedPrompt += `- search_journals: ${toolDescriptions.search_journals}\n`;
+                enhancedPrompt += `- get_chat_history: ${toolDescriptions.get_chat_history}\n\n`;
+                enhancedPrompt += `**CRITICAL FOR SUMMARIZATION AGENT: GATHER THEN SUMMARIZE!**\n`;
+                enhancedPrompt += `1. When summarizing, first gather all relevant content using appropriate tools\n`;
+                enhancedPrompt += `2. Use get_multiple_journals for bulk summarization tasks\n`;
+                enhancedPrompt += `3. Keep responses under 50 words with concise summaries\n\n`;
+            } else if (agentName === 'report') {
+                enhancedPrompt += `**Report Generation Tools (ACCESS DATA FOR REPORTS):**\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- analyze_journal_patterns: ${toolDescriptions.analyze_journal_patterns}\n`;
+                enhancedPrompt += `- get_memory_stats: ${toolDescriptions.get_memory_stats}\n`;
+                enhancedPrompt += `- search_memories: ${toolDescriptions.search_memories}\n\n`;
+                enhancedPrompt += `**CRITICAL FOR REPORT AGENT: GATHER DATA FOR COMPREHENSIVE REPORTS!**\n`;
+                enhancedPrompt += `1. When generating reports, use analyze_journal_patterns for insights\n`;
+                enhancedPrompt += `2. Use get_memory_stats for memory-based reports\n`;
+                enhancedPrompt += `3. Keep responses under 50 words with structured findings\n\n`;
+            } else if (agentName === 'monitor') {
+                enhancedPrompt += `**Quality Monitoring Tools (READ-ONLY ACCESS):**\n`;
+                enhancedPrompt += `- get_journal: ${toolDescriptions.get_journal}\n`;
+                enhancedPrompt += `- search_journals: ${toolDescriptions.search_journals}\n`;
+                enhancedPrompt += `- get_memory_stats: ${toolDescriptions.get_memory_stats}\n\n`;
+                enhancedPrompt += `**CRITICAL FOR MONITOR AGENT: ASSESS QUALITY WITH DATA!**\n`;
+                enhancedPrompt += `1. When monitoring quality, verify against actual data using read-only tools\n`;
+                enhancedPrompt += `2. Check consistency and accuracy of other agents' outputs\n`;
+                enhancedPrompt += `3. Keep responses under 50 words with quality assessments\n\n`;
             } else {
                 // General tools for other agents
                 enhancedPrompt += `**General Tools (EXECUTE WHEN NEEDED):**\n`;
@@ -1268,49 +1326,72 @@ async function runAgent(agentName, message, userContext = null, cleanForBackend 
                 if (backendTools && agentResponse.includes('"tool_call"')) {
                     try {
                         console.log(`🔧 Detected tool call in ${agentName} response`);
-                        const toolCallMatch = agentResponse.match(/json\s*(\{[\s\S]*?"tool_call"[\s\S]*?\})\s*/);
-                        if (toolCallMatch) {
-                            const toolCallData = JSON.parse(toolCallMatch[1]);
-                            if (toolCallData.tool_call) {
-                                console.log(`🛠️ Executing tool: ${toolCallData.tool_call.tool}`);
-                                console.log(`📋 Tool params:`, toolCallData.tool_call.params);
-                                
-                                // Execute tool with timeout
-                                const toolPromise = backendTools.executeTool(
-                                    toolCallData.tool_call.tool, 
-                                    toolCallData.tool_call.params
-                                );
-                                const toolTimeoutPromise = new Promise((_, reject) => {
-                                    setTimeout(() => reject(new Error('Tool timeout')), 5000);
-                                });
-                                
-                                const toolResult = await Promise.race([toolPromise, toolTimeoutPromise]);
-                                console.log(`✅ Tool execution result:`, toolResult);
-                                
-                                // Quick follow-up response
-                                const followUpPromise = client.chat.completions.create({
-                                    model: process.env.LLM || "kimi-k2-0711-preview",
-                                    messages: [
-                                        {
-                                            role: "system",
-                                            content: "Provide a brief response based on the tool result. Maximum 50 words. Focus on what was accomplished. IMPORTANT: All system tags (<thinking>, <start>, <complete>, <e>) must be in English only."
-                                        },
-                                        {
-                                            role: "user",
-                                            content: `Tool result: ${JSON.stringify(toolResult)}\n\nBrief response confirming action taken (max 50 words):`
-                                        }
-                                    ],
-                                    temperature: 0.6,
-                                    max_tokens: 100, // Reduced from 200 for conciseness
-                                });
-                                
-                                const followUpTimeoutPromise = new Promise((_, reject) => {
-                                    setTimeout(() => reject(new Error('Follow-up timeout')), 5000);
-                                });
-                                
-                                const followUpResponse = await Promise.race([followUpPromise, followUpTimeoutPromise]);
-                                agentResponse = followUpResponse.choices[0].message.content;
+                        
+                        // Enhanced tool call pattern matching - more flexible
+                        const patterns = [
+                            /```json\s*(\{[\s\S]*?"tool_call"[\s\S]*?\})\s*```/,  // ```json {} ```
+                            /json\s*(\{[\s\S]*?"tool_call"[\s\S]*?\})/,           // json {}
+                            /(\{[\s\S]*?"tool_call"[\s\S]*?\})/,                  // just {}
+                            /```\s*(\{[\s\S]*?"tool_call"[\s\S]*?\})\s*```/       // ``` {} ```
+                        ];
+                        
+                        let toolCallData = null;
+                        
+                        for (const pattern of patterns) {
+                            const match = agentResponse.match(pattern);
+                            if (match) {
+                                try {
+                                    toolCallData = JSON.parse(match[1]);
+                                    if (toolCallData.tool_call) {
+                                        console.log(`🎯 Found tool call with pattern: ${pattern.source}`);
+                                        break;
+                                    }
+                                } catch (parseError) {
+                                    console.warn(`⚠️ Failed to parse tool call with pattern ${pattern.source}:`, parseError.message);
+                                    continue;
+                                }
                             }
+                        }
+                        
+                        if (toolCallData && toolCallData.tool_call) {
+                            console.log(`🛠️ Executing tool: ${toolCallData.tool_call.tool}`);
+                            console.log(`📋 Tool params:`, toolCallData.tool_call.params);
+                            
+                            // Execute tool with timeout
+                            const toolPromise = backendTools.executeTool(
+                                toolCallData.tool_call.tool, 
+                                toolCallData.tool_call.params
+                            );
+                            const toolTimeoutPromise = new Promise((_, reject) => {
+                                setTimeout(() => reject(new Error('Tool timeout')), 5000);
+                            });
+                            
+                            const toolResult = await Promise.race([toolPromise, toolTimeoutPromise]);
+                            console.log(`✅ Tool execution result:`, toolResult);
+                            
+                            // Quick follow-up response
+                            const followUpPromise = client.chat.completions.create({
+                                model: process.env.LLM || "kimi-k2-0711-preview",
+                                messages: [
+                                    {
+                                        role: "system",
+                                        content: "Provide a brief response based on the tool result. Maximum 50 words. Focus on what was accomplished. IMPORTANT: All system tags (<thinking>, <start>, <complete>, <e>) must be in English only."
+                                    },
+                                    {
+                                        role: "user",
+                                        content: `Tool result: ${JSON.stringify(toolResult)}\n\nBrief response confirming action taken (max 50 words):`
+                                    }
+                                ],
+                                temperature: 0.6,
+                                max_tokens: 100, // Reduced from 200 for conciseness
+                            });
+                            
+                            const followUpTimeoutPromise = new Promise((_, reject) => {
+                                setTimeout(() => reject(new Error('Follow-up timeout')), 5000);
+                            });
+                            
+                            const followUpResponse = await Promise.race([followUpPromise, followUpTimeoutPromise]);
+                            agentResponse = followUpResponse.choices[0].message.content;
                         }
                     } catch (toolError) {
                         console.error(`Tool execution error for ${getAgentDisplayName(agentName)}:`, toolError);
